@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12100e">
+<title>Admin — GenZ Boys Hostel</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .admin-wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; }
+  .admin-card { background: var(--surface); border: 1px solid var(--wire); border-radius: 16px; padding: 32px; }
+  .field { margin-bottom: 18px; }
+  .field label { display:block; font-family: var(--mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--paper-dim); margin-bottom:8px; }
+  .field input, .field select, .field textarea {
+    width:100%; background: var(--surface-2); border:1px solid var(--wire); border-radius:10px;
+    padding:12px 14px; color:var(--paper); font-family: var(--body); font-size:14.5px;
+  }
+  .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .resident-list { margin-top:32px; }
+  .resident-row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--wire); }
+  .resident-row .meta { font-size:13.5px; color:var(--paper-dim); }
+  .resident-row .actions button { background:none; border:1px solid var(--wire); color:var(--paper-dim); border-radius:8px; padding:6px 12px; font-size:12.5px; cursor:pointer; margin-left:8px; }
+  .resident-row .actions button:hover { color: var(--paper); border-color: var(--signal); }
+  .msg { font-size:13.5px; margin-top:14px; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--warn); }
+  #payments-editor .payment-line { display:flex; gap:10px; margin-bottom:8px; }
+  #payments-editor .payment-line input { flex:1; }
+  #payments-editor .payment-line button { background:none; border:1px solid var(--wire); color:var(--paper-dim); border-radius:8px; padding:0 12px; cursor:pointer; }
+  #logout-btn { background:none; border:1px solid var(--wire); color:var(--paper-dim); border-radius:999px; padding:8px 16px; font-size:13px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a href="index.html" class="brand">
+      <span class="mark">GZ</span>
+      <span>GENZ BOYS HOSTEL<small>Admin Panel</small></span>
+    </a>
+    <button id="logout-btn" style="display:none;">Log out</button>
+  </div>
+</nav>
+
+<div class="admin-wrap">
+
+  <!-- Login view -->
+  <div class="admin-card" id="login-view">
+    <span class="eyebrow">Admin access</span>
+    <h2 style="margin-top:10px; font-size:24px;">Sign in to manage residents</h2>
+    <form id="login-form" style="margin-top:24px;">
+      <div class="field">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" required>
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Log in ↗</button>
+      <p class="msg err" id="login-msg"></p>
+    </form>
+    <p style="color:var(--paper-dim); font-size:12.5px; margin-top:18px;">
+      Admin accounts are created in the Firebase Console → Authentication. See README.md.
+    </p>
+  </div>
+
+  <!-- Dashboard view -->
+  <div id="dashboard-view" style="display:none;">
+
+    <div class="admin-card">
+      <span class="eyebrow">Notice board</span>
+      <h2 style="margin-top:10px; font-size:22px;">Live homepage stats</h2>
+      <form id="board-form" style="margin-top:20px;">
+        <div class="row-2">
+          <div class="field"><label>Rooms available</label><input id="b-rooms" type="text"></div>
+          <div class="field"><label>Wi-Fi speed</label><input id="b-wifi" type="text"></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Mess timing</label><input id="b-mess" type="text"></div>
+          <div class="field"><label>Gate closes</label><input id="b-curfew" type="text"></div>
+        </div>
+        <button type="submit" class="btn btn-ghost">Save board ↗</button>
+        <p class="msg" id="board-msg"></p>
+      </form>
+    </div>
+
+    <div class="admin-card" style="margin-top:24px;">
+      <span class="eyebrow">Add / update resident</span>
+      <h2 style="margin-top:10px; font-size:22px;">Resident details</h2>
+      <form id="resident-form" style="margin-top:20px;">
+        <div class="row-2">
+          <div class="field"><label>Resident ID (without GZ/)</label><input id="r-id" placeholder="0042" required></div>
+          <div class="field"><label>Full name</label><input id="r-name" required></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Room no.</label><input id="r-room"></div>
+          <div class="field"><label>Monthly rent (₹)</label><input id="r-rent" type="number"></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Deposit status</label>
+            <select id="r-deposit">
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div class="field"><label>Joined on</label><input id="r-join" type="date"></div>
+        </div>
+
+        <div class="field">
+          <label>Payment history</label>
+          <div id="payments-editor"></div>
+          <button type="button" class="btn btn-ghost" id="add-payment-line" style="margin-top:6px; padding:8px 16px; font-size:13px;">+ Add payment</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:10px;">Save resident ↗</button>
+        <button type="button" class="btn btn-ghost" id="clear-form-btn" style="margin-top:10px;">Clear form</button>
+        <p class="msg" id="resident-msg"></p>
+      </form>
+    </div>
+
+    <div class="admin-card resident-list" style="margin-top:24px;">
+      <span class="eyebrow">All residents</span>
+      <h2 style="margin-top:10px; font-size:22px;">Directory</h2>
+      <div id="resident-list-items" style="margin-top:16px;">
+        <p class="msg">Loading…</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>
