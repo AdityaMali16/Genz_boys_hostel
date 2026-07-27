@@ -147,6 +147,7 @@ residentForm.addEventListener("submit", async (e) => {
     name: document.getElementById("r-name").value.trim(),
     roomNo: document.getElementById("r-room").value.trim(),
     rent: Number(document.getElementById("r-rent").value) || 0,
+    phone: document.getElementById("r-phone").value.trim(),
     depositStatus: document.getElementById("r-deposit").value,
     joinDate: document.getElementById("r-join").value,
     payments: readPaymentLines()
@@ -176,18 +177,26 @@ async function loadResidentList() {
       const d = docSnap.data();
       const row = document.createElement("div");
       row.className = "resident-row";
+      const isPending = (d.depositStatus || "pending").toLowerCase() !== "paid";
+      const whatsappBtn =
+        isPending && d.phone
+          ? `<button data-action="whatsapp" style="border-color:var(--ok); color:var(--ok);">Send Reminder ↗</button>`
+          : "";
       row.innerHTML = `
         <div>
           <strong>${d.name || "Unnamed"}</strong>
           <div class="meta">GZ/${docSnap.id} · Room ${d.roomNo || "—"} · ${d.depositStatus || "pending"}</div>
         </div>
         <div class="actions">
+          ${whatsappBtn}
           <button data-action="edit">Edit</button>
           <button data-action="delete">Delete</button>
         </div>
       `;
       row.querySelector('[data-action="edit"]').addEventListener("click", () => editResident(docSnap.id, d));
       row.querySelector('[data-action="delete"]').addEventListener("click", () => removeResident(docSnap.id));
+      const waBtn = row.querySelector('[data-action="whatsapp"]');
+      if (waBtn) waBtn.addEventListener("click", () => sendWhatsAppReminder(d));
       residentListEl.appendChild(row);
     });
   } catch (err) {
@@ -200,6 +209,7 @@ function editResident(id, d) {
   document.getElementById("r-name").value = d.name || "";
   document.getElementById("r-room").value = d.roomNo || "";
   document.getElementById("r-rent").value = d.rent || "";
+  document.getElementById("r-phone").value = d.phone || "";
   document.getElementById("r-deposit").value = d.depositStatus || "pending";
   document.getElementById("r-join").value = d.joinDate || "";
   paymentsEditor.innerHTML = "";
@@ -210,6 +220,20 @@ function editResident(id, d) {
     addPaymentLine();
   }
   window.scrollTo({ top: residentForm.offsetTop - 100, behavior: "smooth" });
+}
+
+function sendWhatsAppReminder(resident) {
+  const phone = (resident.phone || "").replace(/\D/g, "");
+  if (!phone || phone.length !== 10) {
+    alert("Valid 10-digit WhatsApp number nahi mila is resident ke liye. Pehle Edit karke number add karo.");
+    return;
+  }
+  const rentText = resident.rent ? `₹${Number(resident.rent).toLocaleString("en-IN")}` : "your rent";
+  const message =
+    `Hi ${resident.name || "there"}, this is a reminder from GenZ Boys Hostel — ` +
+    `your fees (${rentText}) is currently pending. Please clear it at your earliest convenience. Thank you!`;
+  const url = `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+  window.open(url, "_blank");
 }
 
 async function removeResident(id) {
